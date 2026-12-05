@@ -2,27 +2,28 @@
 
 Maintainer: Karmaus
 
-Alarm support on `main` is experimental. It has been exercised against a
-simulated Myko+ alarm, not certified on physical security hardware. It is not
-included in the existing v0.1.4 release; the manifest version is unchanged.
-Installing that release again will not install these development changes.
+Alarm support is included starting with v0.1.5 and is **experimental**. It has
+been exercised against a simulated Myko+ alarm, not certified on physical
+security hardware. The alarm control panel entity is disabled by default;
+existing light, portable AC and plug support remains available.
 
 Do not rely on this integration as your security system's sole monitor or
 control. Keep the official app available. If your alarm is professionally
 monitored, coordinate with the monitoring provider before any triggering test.
 Use a separate test account/system where possible.
 
-## Installing the Development Build
+## Installing and Enabling Alarm Support
 
 1. Back up your existing integration and Home Assistant configuration.
-2. Obtain the current `main` branch, for example through GitHub's Code > Download ZIP.
-3. Replace only `custom_components/myko_plus` in your HA configuration with the matching folder from that branch. Do not copy test scripts or private account data.
+2. Update Myko+ to v0.1.5 or later through HACS. For manual installation, obtain the matching GitHub release and replace only `custom_components/myko_plus` in your HA configuration. Do not copy test scripts or private account data.
+3. Check that the installed manifest version matches the release you selected.
 4. Restart Home Assistant and check the Myko+ integration for setup errors.
 5. The alarm control panel entity is disabled by default. Enable it explicitly on the test alarm's device page when ready to test. No arming command is sent by setup.
 
-No new GitHub release is required for manual development testing. Back up any
-local device-specific fixes before replacing files. Restore your backup and
-restart HA if you need to return to the previous build.
+If testing a development commit instead of a release, use the matching files
+from `main` and include the commit hash in feedback. Back up local
+device-specific fixes before replacing files. Restore your backup and restart
+HA if you need to return to the previous build.
 
 ## Included Functionality
 
@@ -93,7 +94,7 @@ Important remaining limitations:
 Please open a GitHub issue with a concise title such as
 `[Alarm testing] <model> - <feature/result>` and include:
 
-- Home Assistant version and the tested Git commit (not just the unchanged manifest version).
+- Home Assistant version and Myko+ release version, or the exact Git commit for a development build.
 - Myko+ app version, hub/peripheral models, firmware versions and account region if relevant.
 - Whether the system is simulated or physical, and the exact steps to reproduce.
 - Expected result, observed result in the official app, and observed result in HA.

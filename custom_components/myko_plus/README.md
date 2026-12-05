@@ -48,8 +48,8 @@ Some parts of the API are based on reverse engineering and may change over time.
 
 ## Notes
 
-Alarm hub support on the development branch is experimental and disabled by
-default. It is not part of the published v0.1.4 release. Home/Away arming and
+Alarm hub support is included starting with v0.1.5, is **experimental**, and is
+disabled by default. Home/Away arming and
 PIN-protected disarming are inferred from Myko+ 3.2.1 and tested on a simulated
 alarm, not physical hardware. The test build also includes read-only contact,
 motion, tamper, bypass and battery entities for recognized alarm devices.
@@ -72,7 +72,7 @@ entity or inferred trigger from current sensor activity is added.
 
 See the [alarm testing guide](https://github.com/Karmaus/myko_plus/blob/main/docs/alarm-testing.md) before enabling experimental alarm support.
 
-- The development build synchronizes cloud device names without overwriting HA user names or changing entity IDs, device IDs or hub links.
+- Cloud device names synchronize without overwriting HA user names or changing entity IDs, device IDs or hub links.
 - This integration uses the Myko+ cloud API and does not support local control.
 - API behavior may change without notice from the provider.
 - Feedback and contributions are welcome!

@@ -9,7 +9,7 @@ This integration currently allows you to:
 - Adjust brightness, color temperature, RGB color, and effects
 - Set HVAC mode, target temperature, fan speed, swing, and sleep mode for supported ACs
 - Keep device states in sync with the cloud
-- Test experimental alarm hub and peripheral support on `main` (not in the v0.1.4 release)
+- Test experimental alarm hub and peripheral support, available since v0.1.5
 
 ## Features
 
@@ -51,8 +51,8 @@ Some parts of the API are based on reverse engineering and may change over time.
 
 ### Experimental Alarm Hubs (Local Development)
 
-`ALARM_HUB` support is available experimentally on `main` and is not included in the published
-v0.1.4 release. It is inferred from Myko+ 3.2.1; Home/Away commands, PIN disarming,
+`ALARM_HUB` support is included starting with v0.1.5 and is **experimental**.
+It is inferred from Myko+ 3.2.1; Home/Away commands, PIN disarming,
 app synchronization and HA reload/restart have been tested on a simulated alarm.
 Physical alarm behavior has not been validated.
 
@@ -96,7 +96,7 @@ not exposed because the simulator returned a one-hour offset.
 
 ### General
 
-- The development build synchronizes cloud device names on each successful update. HA device/entity names set manually remain authoritative; entity IDs and device links are not renamed.
+- Cloud device names synchronize on each successful update. HA device/entity names set manually remain authoritative; entity IDs and device links are not renamed.
 - This integration uses the Myko+ cloud API and does not support local control.
 - Device state is currently read from the `/devices` payload, with per-device fallback only when inline state is missing.
 - API behavior may change without notice from the provider.
