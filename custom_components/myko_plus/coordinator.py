@@ -31,7 +31,8 @@ class MykoDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except MykoApiError as err:
             raise UpdateFailed(str(err)) from err
 
-        _LOGGER.debug("Myko devices payload for home %s: %s", self.home_id, devices)
+        # Alarm state may contain PIN configuration; do not dump device payloads.
+        _LOGGER.debug("Fetched %s Myko devices for home %s", len(devices), self.home_id)
 
         states: dict[str, Any] = {}
         for device in devices:

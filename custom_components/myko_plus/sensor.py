@@ -10,6 +10,8 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
+    EntityCategory,
+    PERCENTAGE,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfEnergy,
@@ -20,6 +22,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
+from .alarm_sensor import MykoAlarmSensorEntity, alarm_device_type
 from .entity_helpers import (
     build_device_info,
     device_for_device,
@@ -103,6 +106,25 @@ class MykoSensor(CoordinatorEntity, SensorEntity):
         return None
 
 
+class MykoAlarmBatterySensor(MykoAlarmSensorEntity, SensorEntity):
+    _attr_device_class = SensorDeviceClass.BATTERY
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = PERCENTAGE
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator, device: dict[str, Any]) -> None:
+        super().__init__(coordinator, device, "batteryLevel", "Battery")
+        # Hub battery semantics are unverified; peripherals remain enabled.
+        self._attr_entity_registry_enabled_default = alarm_device_type(device) != "ALARM_HUB"
+
+    @property
+    def native_value(self) -> float | int | None:
+        value = self._value()
+        if type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 100:
+            return value
+        return None
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -120,6 +142,11 @@ async def async_setup_entry(
         device_id = extract_device_id(device)
         if not device_id:
             continue
+
+        if alarm_device_type(device) and "batteryLevel" in state_for_device(
+            coordinator.data.get("states"), device_id
+        ):
+            sensors.append(MykoAlarmBatterySensor(coordinator, device))
 
         if _looks_like_plug_em(device):
             # Active Power (W)

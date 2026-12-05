@@ -11,12 +11,19 @@ from homeassistant.helpers import entity_registry as er
 import voluptuous as vol
 
 from .api import MykoApiClient
+from .alarm_sensor import register_alarm_hubs
 from .const import CONF_BASE_URL, CONF_EMAIL, CONF_HOME_ID, CONF_PASSWORD, DOMAIN
 from .coordinator import MykoDataUpdateCoordinator
+from .device_names import async_setup_device_name_sync
 from .entity_helpers import int_from_state, state_for_device
 from .light import MYKO_EFFECTS_BY_PRESET, MYKO_SPEED_EFFECT_PRESETS
 
-PLATFORMS: list[Platform] = [Platform.LIGHT, Platform.CLIMATE, Platform.SWITCH, Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.LIGHT, Platform.CLIMATE, Platform.SWITCH, Platform.SENSOR,
+    Platform.ALARM_CONTROL_PANEL,
+    Platform.BINARY_SENSOR,
+    Platform.SELECT,
+]
 SERVICE_SET_MOOD_SPEED = "set_mood_speed"
 
 _LOGGER = logging.getLogger(__name__)
@@ -110,6 +117,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     coordinator = MykoDataUpdateCoordinator(hass, api, entry.data[CONF_HOME_ID])
     await coordinator.async_config_entry_first_refresh()
+    register_alarm_hubs(hass, coordinator, entry.entry_id)
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
         "api": api,
@@ -125,6 +133,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    async_setup_device_name_sync(hass, entry, coordinator)
     return True
 
 

@@ -9,6 +9,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .climate import _looks_like_climate
+from .alarm_controls import MykoAlarmControlEntity
+from .alarm_sensor import alarm_device_type
 from .const import DOMAIN
 from .entity_helpers import (
     build_device_info,
@@ -102,6 +104,23 @@ class MykoSleepModeSwitch(CoordinatorEntity, SwitchEntity):
         optimistic_update(self.coordinator, self._device_id, parameters)
 
 
+class MykoAlarmSettingSwitch(MykoAlarmControlEntity, SwitchEntity):
+    def __init__(self, coordinator, device, key: str, name: str) -> None:
+        super().__init__(coordinator, device, key, name)
+        self._attr_icon = "mdi:shield-off-outline" if key == "bypass" else "mdi:bell-outline"
+
+    @property
+    def is_on(self) -> bool | None:
+        value = self._value()
+        return value if isinstance(value, bool) else None
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._async_set_value(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._async_set_value(False)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -119,6 +138,12 @@ async def async_setup_entry(
         device_id = extract_device_id(device)
         if not device_id:
             continue
+
+        if alarm_device_type(device) in ("ALARM_CONTACT", "ALARM_MOTION"):
+            state = state_for_device(coordinator.data.get("states"), device_id)
+            for key, name in (("bypass", "Bypass sensor"), ("chime", "Chime")):
+                if key in state:
+                    switches.append(MykoAlarmSettingSwitch(coordinator, device, key, name))
 
         if _looks_like_climate(device):
             state = device.get("state")

@@ -203,6 +203,9 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Private simulator research contains local account/device identifiers.
+/docs/alarm-protocol.md
+
 # Ruff stuff:
 .ruff_cache/
 

@@ -17,6 +17,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
+from .alarm_control_panel import is_alarm_hub
 from .entity_helpers import (
     build_device_info,
     bool_from_state,
@@ -90,6 +91,8 @@ def _collect_device_strings(device: dict[str, Any]) -> list[str]:
 
 
 def _looks_like_light(device: dict[str, Any]) -> bool:
+    if is_alarm_hub(device):
+        return False
     haystack = " ".join(_collect_device_strings(device))
     light_markers = ("light", "bulb", "lamp", "rgb", "white", "cct", "living", "bedroom", "kitchen")
     return any(marker in haystack for marker in light_markers)

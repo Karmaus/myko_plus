@@ -24,6 +24,10 @@ class MykoAuthError(MykoApiError):
     """Authentication failed."""
 
 
+class MykoInvalidPinError(MykoApiError):
+    """The device rejected its PIN, not the account access token."""
+
+
 @dataclass(slots=True)
 class MykoTokens:
     access_token: str
@@ -129,7 +133,7 @@ class MykoApiClient:
     async def async_get_device_state(self, device_id: str) -> dict[str, Any]:
         data = await self._request("get", f"/v1/devices/{device_id}/secured/state")
         if isinstance(data, dict):
-            _LOGGER.debug("Device state payload for %s: %s", device_id, data)
+            _LOGGER.debug("Fetched device state for %s", device_id)
             return data
         raise MykoApiError(f"Unexpected device state payload for {device_id}: {type(data)!r}")
 
@@ -144,6 +148,42 @@ class MykoApiClient:
             f"/v1/devices/{device_id}/state",
             json={"parameters": parameters},
         )
+
+    async def async_update_alarm_sensor_state(
+        self, hub_id: str, rfid: str, parameters: dict[str, Any]
+    ) -> Any:
+        """Address one alarm sub-device by its radio identifier, as the app does."""
+        if not parameters or any(
+            (key not in ("bypass", "chime", "armingMode"))
+            or (key in ("bypass", "chime") and type(value) is not bool)
+            or (key == "armingMode" and (type(value) is not int or value not in (0, 1, 2, 3)))
+            for key, value in parameters.items()
+        ):
+            raise MykoApiError("Invalid alarm sensor setting")
+        if not isinstance(rfid, str) or not rfid or not isinstance(hub_id, str) or not hub_id:
+            raise MykoApiError("Missing alarm sensor address")
+        return await self._request(
+            "patch", f"/v1/devices/{hub_id}/sub-devices/state",
+            json={"parameters": {rfid: parameters}},
+        )
+
+    async def async_update_secured_device_state(
+        self, device_id: str, pincode: str, parameters: dict[str, Any]
+    ) -> Any:
+        """Use the app's PIN-protected state endpoint without logging the PIN."""
+        if not isinstance(pincode, str) or not pincode.isascii() or not pincode.isdigit() or not 4 <= len(pincode) <= 8:
+            raise MykoInvalidPinError("A PIN of 4 to 8 digits is required")
+        try:
+            return await self._request(
+                "patch",
+                f"/v1/devices/{device_id}/secured/state",
+                json={"pincode": pincode, "parameters": parameters},
+            )
+        except MykoInvalidPinError:
+            raise
+        except MykoApiError:
+            # A server error might echo request fields; never expose its body.
+            raise MykoApiError("Secured device command failed") from None
 
     async def async_turn_on(
         self,
@@ -276,6 +316,14 @@ class MykoApiClient:
                 response.raise_for_status()
             except ClientResponseError as err:
                 text = await response.text()
+                if err.status == 401 and path.endswith("/secured/state"):
+                    try:
+                        payload = await response.json(content_type=None)
+                    except (ValueError, TypeError):
+                        payload = {}
+                    error = payload.get("error") if isinstance(payload, dict) else None
+                    if isinstance(error, dict) and "HEP_401_0000" in (error.get("errId"), error.get("code")):
+                        raise MykoInvalidPinError("The alarm PIN was rejected") from None
                 if auth and allow_refresh and err.status == 401:
                     _LOGGER.debug("Myko token expired, refreshing and retrying %s", path)
                     await self.async_reauthenticate()
